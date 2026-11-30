@@ -1,0 +1,5 @@
+[Unit]
+Description=Eight tasks shared by the whole teaching branch
+
+[Slice]
+TasksMax=8

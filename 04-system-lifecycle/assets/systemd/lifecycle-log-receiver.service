@@ -1,0 +1,16 @@
+[Unit]
+Description=Lifecycle remote log receiver in office1
+Requires=stand-net.service
+After=stand-net.service
+
+[Service]
+Type=simple
+NetworkNamespacePath=/run/netns/office1
+ExecStartPre=/usr/bin/python3 /opt/lifecycle-lab/receiver-firewall.py
+ExecStart=/usr/sbin/rsyslogd -n -i /run/lifecycle-log-receiver.pid -f /etc/lifecycle-lab/receiver.conf
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=10s
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Sleeping threads and explicit retry at the hierarchical pids limit
+
+[Service]
+Type=exec
+User=scanner-svc
+Group=scanner
+Slice=lifecycle-pids-child.slice
+TasksMax=16
+ExecStart=/usr/bin/python3 /opt/lifecycle-lab/resource_probe.py tasks
+RuntimeMaxSec=30
+Restart=no

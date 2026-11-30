@@ -1,0 +1,7 @@
+[Unit]
+Description=Lifecycle optional metrics
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/test ! -e /etc/lifecycle-lab/metrics.fail
+RemainAfterExit=yes

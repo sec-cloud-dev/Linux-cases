@@ -1,0 +1,15 @@
+/srv/scanner/logs/worker.log {
+    daily
+    rotate 3
+    missingok
+    notifempty
+    compress
+    delaycompress
+    su scanner-svc scanner
+    create 0660 scanner-svc scanner
+    sharedscripts
+    postrotate
+        /usr/bin/setfacl -m u:auditor:r-- /srv/scanner/logs/worker.log
+        /usr/bin/systemctl kill --kill-whom=main --signal=HUP scanner-worker.service
+    endscript
+}

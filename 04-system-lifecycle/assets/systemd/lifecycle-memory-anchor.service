@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the experiment parent cgroup alive for memory.events
+
+[Service]
+Type=exec
+User=scanner-svc
+Group=scanner
+Slice=lifecycle-memory.slice
+ExecStart=/usr/bin/sleep infinity

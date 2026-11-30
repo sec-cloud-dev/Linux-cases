@@ -1,0 +1,18 @@
+[Unit]
+Description=Snapshot backup of the scanner PostgreSQL volume
+RequiresMountsFor=/var/lib/postgresql /backup
+After=postgresql@16-main.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=backup
+ExecStartPre=/usr/bin/mountpoint -q /var/lib/postgresql
+ExecStartPre=/usr/bin/mountpoint -q /backup
+ExecStart=/usr/bin/sudo -n /usr/local/bin/db-backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=15min
+TimeoutStopSec=120
+KillMode=control-group

@@ -1,0 +1,26 @@
+[Unit]
+Description=Lifecycle scanner worker
+Requires=postgresql@16-main.service
+Wants=scanner-metrics.service
+After=postgresql@16-main.service scanner-metrics.service
+RequiresMountsFor=/var/lib/postgresql /srv/scanner
+
+[Service]
+Type=simple
+User=scanner-svc
+Group=scanner
+WorkingDirectory=/opt/lifecycle-lab
+EnvironmentFile=/etc/lifecycle-lab/lab.env
+ExecStartPre=/usr/bin/mountpoint -q /var/lib/postgresql
+ExecStartPre=/usr/bin/mountpoint -q /srv/scanner
+ExecStartPre=/usr/bin/timeout 5 /usr/bin/psql -X -v ON_ERROR_STOP=1 -At -c "SELECT count(*) FROM public.scan_results;"
+ExecStart=/usr/bin/python3 /opt/lifecycle-lab/worker.py --config /etc/lifecycle-lab/worker.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=control-group
+TimeoutStopSec=10
+StandardOutput=journal
+StandardError=journal
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

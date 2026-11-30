@@ -1,0 +1,15 @@
+[Unit]
+Description=Finite scanner report and database check
+Requires=postgresql@16-main.service
+After=postgresql@16-main.service
+RequiresMountsFor=/var/lib/postgresql /srv/scanner
+
+[Service]
+Type=oneshot
+User=scanner-svc
+Group=scanner
+Environment=PGDATABASE=scanner PGUSER=lifecycle_reader PGHOST=/var/run/postgresql PGOPTIONS=-cstatement_timeout=4000
+WorkingDirectory=/opt/lifecycle-lab
+ExecStart=/usr/bin/python3 /opt/lifecycle-lab/check_runner.py
+TimeoutStartSec=60
+RemainAfterExit=no

@@ -1,0 +1,12 @@
+[Unit]
+Description=Check one minute after boot and two minutes after completion
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=2min
+AccuracySec=1s
+RandomizedDelaySec=0
+Unit=scanner-check.service
+
+[Install]
+WantedBy=timers.target

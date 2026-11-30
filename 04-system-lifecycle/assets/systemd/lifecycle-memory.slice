@@ -1,0 +1,5 @@
+[Unit]
+Description=Retain hierarchical memory events during a local OOM experiment
+
+[Slice]
+MemoryAccounting=yes

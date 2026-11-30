@@ -1,0 +1,5 @@
+{
+  "interval": 10,
+  "report": "/srv/scanner/reports/scanner.log",
+  "log_file": null
+}

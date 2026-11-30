@@ -1,0 +1,17 @@
+[Unit]
+Description=Minimal lifecycle chroot
+After=local-fs.target
+RequiresMountsFor=/srv/lifecycle-root
+
+[Service]
+Type=simple
+User=scanner-svc
+Group=scanner
+RootDirectory=/srv/lifecycle-root
+WorkingDirectory=/app
+ExecStart=/bin/sh /app/mini.sh
+StandardOutput=journal
+StandardError=journal
+KillMode=control-group
+TimeoutStopSec=5s
+Restart=no

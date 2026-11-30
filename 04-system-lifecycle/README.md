@@ -2,7 +2,7 @@
 
 Продолжение [кейса по хранилищу](../03-storage/README.md) на той же VM `server`. Python-воркер читает отчёт контейнера и выборку из PostgreSQL 16. Systemd управляет зависимостями, перезапуском, расписанием и лимитами. Бэкап по-прежнему делается со снапшота LVM, а журнал воркера доставляется по TCP в офисный сетевой namespace. Финальная приёмка после перезагрузки — **`PASS=19 FAIL=0`**.
 
-**Сборка:** [block-4.mp4](block-4.mp4) (1:21:13, 720p)<br>
+**Сборка:** [block-4.mp4](block-4.mp4) (1:21:13, 720p) · [исходник 1080p60 в релизе](https://github.com/sec-cloud-dev/Linux-cases/releases/tag/block4-system-lifecycle)<br>
 **Условия кейса:** [TZ.md](TZ.md)<br>
 **Трабалшутинг:** [подготовка сценариев](troubleshooting/preparation/scenarios.md)
 
@@ -52,7 +52,7 @@ scanner-check.timer ──► scanner-check.service ──► проверка P
 
 ![Проверка хранилища, монтирований и исходных служб](gifs/01a-baseline.gif)
 
-*Исходный прогон даёт `PASS=63 FAIL=0`. PostgreSQL и отчёты лежат на своих томах.*
+*Исходный прогон даёт `PASS=63 FAIL=0`. PostgreSQL и отчёты лежат на своих томах.* · [Открыть GIF](gifs/01a-baseline.gif)
 
 </div>
 
@@ -77,7 +77,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Настройка роли, peer и проверка чтения](gifs/01b-postgresql-peer.gif)
 
-*Создание роли, настройка peer и `SELECT count(*)` от сервисного пользователя.*
+*Создание роли, настройка peer и `SELECT count(*)` от сервисного пользователя.* · [Открыть GIF](gifs/01b-postgresql-peer.gif)
 
 </div>
 
@@ -87,7 +87,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Установка воркера, юнитов и политики перезапуска](gifs/01c-worker-unit.gif)
 
-*От установки файлов до первого успешного `OK rows=220` в журнале.*
+*От установки файлов до первого успешного `OK rows=220` в журнале.* · [Открыть GIF](gifs/01c-worker-unit.gif)
 
 </div>
 
@@ -97,7 +97,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Изменение интервала без смены PID](gifs/01d-worker-reload.gif)
 
-*`SIGHUP` применяет новый интервал, затем возвращается рабочее значение.*
+*`SIGHUP` применяет новый интервал, затем возвращается рабочее значение.* · [Открыть GIF](gifs/01d-worker-reload.gif)
 
 </div>
 
@@ -107,14 +107,14 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Автозапуск БД и блокировка при маске](gifs/01e-required-dependency.gif)
 
-*Два `active` без маски, отказ запуска с маской, снятие маски.*
+*Два `active` без маски, отказ запуска с маской, снятие маски.* · [Открыть GIF](gifs/01e-required-dependency.gif)
 
 </div>
 <div align="center">
 
 ![Сбой SQL и проверка монтирования перед запуском](gifs/01f-start-guards.gif)
 
-*Временные drop-in проверяют оба пути отказа и затем удаляются.*
+*Временные drop-in проверяют оба пути отказа и затем удаляются.* · [Открыть GIF](gifs/01f-start-guards.gif)
 
 </div>
 
@@ -124,7 +124,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Проверка необязательных метрик](gifs/01g-optional-metrics.gif)
 
-*При сбое метрик воркер остаётся рабочим и пишет в журнал.*
+*При сбое метрик воркер остаётся рабочим и пишет в журнал.* · [Открыть GIF](gifs/01g-optional-metrics.gif)
 
 </div>
 
@@ -138,7 +138,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Дерево процессов, cgroup и штатный stop](gifs/02a-process-tree-stop.gif)
 
-*Оба PID исчезают после остановки, автоматического старта нет.*
+*Оба PID исчезают после остановки, автоматического старта нет.* · [Открыть GIF](gifs/02a-process-tree-stop.gif)
 
 </div>
 
@@ -148,7 +148,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Рестарт после SIGKILL и ограничение стартов](gifs/02b-restart-limit.gif)
 
-*Новый PID после сбоя, затем `Start request repeated too quickly` при серии отказов.*
+*Новый PID после сбоя, затем `Start request repeated too quickly` при серии отказов.* · [Открыть GIF](gifs/02b-restart-limit.gif)
 
 </div>
 
@@ -158,7 +158,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Зомби, waitpid и переподчинение сироты](gifs/02c-zombie-orphan.gif)
 
-*`waitpid()` забирает статус завершения. Живой процесс остаётся под PID 1.*
+*`waitpid()` забирает статус завершения. Живой процесс остаётся под PID 1.* · [Открыть GIF](gifs/02c-zombie-orphan.gif)
 
 </div>
 
@@ -168,7 +168,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Конкуренция nice 0 и 19 на одном ядре](gifs/02d-nice.gif)
 
-*Сравнение двух параллельных задач и отдельный прогон `nice=19`.*
+*Сравнение двух параллельных задач и отдельный прогон `nice=19`.* · [Открыть GIF](gifs/02d-nice.gif)
 
 </div>
 
@@ -178,7 +178,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Раздельное перенаправление stdout и stderr](gifs/02e-streams.gif)
 
-*`CHILD-STDOUT` и `CHILD-STDERR` в разных файлах.*
+*`CHILD-STDOUT` и `CHILD-STDERR` в разных файлах.* · [Открыть GIF](gifs/02e-streams.gif)
 
 </div>
 
@@ -192,7 +192,7 @@ runuser -u scanner-svc -- psql -X -h /var/run/postgresql -U lifecycle_reader -d 
 
 ![Миграция старого бэкапа с cron](gifs/03a-backup-migration.gif)
 
-*Монтирования, архив старых копий, отключение cron и просмотр sudo-правила.*
+*Монтирования, архив старых копий, отключение cron и просмотр sudo-правила.* · [Открыть GIF](gifs/03a-backup-migration.gif)
 
 </div>
 
@@ -207,7 +207,7 @@ journalctl -u db-backup.service -n 10 --no-pager
 
 ![Ручной бэкап и проверка результата](gifs/03b-snapshot-backup.gif)
 
-*Установка, запуск сервиса, журнал снапшота и готовая копия с `.complete`.*
+*Установка, запуск сервиса, журнал снапшота и готовая копия с `.complete`.* · [Открыть GIF](gifs/03b-snapshot-backup.gif)
 
 </div>
 
@@ -220,7 +220,7 @@ journalctl -u db-backup.service -n 10 --no-pager
 
 ![Включение таймера бэкапа и проверки сканера](gifs/03c-timers.gif)
 
-*Установка `oneshot` и его таймера, оба расписания в `systemctl list-timers`.*
+*Установка `oneshot` и его таймера, оба расписания в `systemctl list-timers`.* · [Открыть GIF](gifs/03c-timers.gif)
 
 </div>
 
@@ -240,7 +240,7 @@ journalctl -u db-backup.service -n 10 --no-pager
 
 ![Установка трёх ресурсных профилей](gifs/04a-resource-profiles.gif)
 
-*Drop-in воркера, проверки и отдельного генератора нагрузки.*
+*Drop-in воркера, проверки и отдельного генератора нагрузки.* · [Открыть GIF](gifs/04a-resource-profiles.gif)
 
 </div>
 
@@ -255,7 +255,7 @@ systemctl show scanner-worker.service -p CPUQuotaPerSecUSec -p MemoryMax -p Task
 
 ![Применение и просмотр лимитов работающей службы](gifs/04b-effective-limits.gif)
 
-*Перезапуск воркера и сверка действующих параметров.*
+*Перезапуск воркера и сверка действующих параметров.* · [Открыть GIF](gifs/04b-effective-limits.gif)
 
 </div>
 
@@ -269,7 +269,7 @@ systemctl show scanner-worker.service -p CPUQuotaPerSecUSec -p MemoryMax -p Task
 
 ![Настройка постоянного journal](gifs/05a-persistent-journal.gif)
 
-*Установка drop-in, каталог журнала, перезапуск и flush.*
+*Установка drop-in, каталог журнала, перезапуск и flush.* · [Открыть GIF](gifs/05a-persistent-journal.gif)
 
 </div>
 
@@ -279,7 +279,7 @@ systemctl show scanner-worker.service -p CPUQuotaPerSecUSec -p MemoryMax -p Task
 
 ![Подготовка файлового журнала с ACL](gifs/05b-file-log-acl.gif)
 
-*Каталог и файл на `/srv/scanner`, права читателей, путь в конфиге и reload.*
+*Каталог и файл на `/srv/scanner`, права читателей, путь в конфиге и reload.* · [Открыть GIF](gifs/05b-file-log-acl.gif)
 
 </div>
 
@@ -289,7 +289,7 @@ systemctl show scanner-worker.service -p CPUQuotaPerSecUSec -p MemoryMax -p Task
 
 ![Установка logrotate и сухой прогон](gifs/05c-logrotate.gif)
 
-*Пробный прогон показывает правило для `worker.log` и три архива.*
+*Пробный прогон показывает правило для `worker.log` и три архива.* · [Открыть GIF](gifs/05c-logrotate.gif)
 
 </div>
 
@@ -299,14 +299,14 @@ systemctl show scanner-worker.service -p CPUQuotaPerSecUSec -p MemoryMax -p Task
 
 ![Подготовка отправителя и получателя логов](gifs/05d-rsyslog-config.gif)
 
-*Каталог назначения, конфиги, юнит и локальный профиль AppArmor.*
+*Каталог назначения, конфиги, юнит и локальный профиль AppArmor.* · [Открыть GIF](gifs/05d-rsyslog-config.gif)
 
 </div>
 <div align="center">
 
 ![Запуск доставки и результат в office1](gifs/05e-remote-log.gif)
 
-*`LISTEN` на `5514`, работающие службы и строка `OK rows=220` у получателя.*
+*`LISTEN` на `5514`, работающие службы и строка `OK rows=220` у получателя.* · [Открыть GIF](gifs/05e-remote-log.gif)
 
 </div>
 
@@ -320,7 +320,7 @@ systemctl show scanner-worker.service -p CPUQuotaPerSecUSec -p MemoryMax -p Task
 
 ![Установка и проверка vm.swappiness](gifs/06-swappiness.gif)
 
-*Установка sysctl-конфига и вывод `vm.swappiness = 30`.*
+*Установка sysctl-конфига и вывод `vm.swappiness = 30`.* · [Открыть GIF](gifs/06-swappiness.gif)
 
 </div>
 
@@ -334,7 +334,7 @@ systemctl show scanner-worker.service -p CPUQuotaPerSecUSec -p MemoryMax -p Task
 
 ![Подготовка к перезагрузке и повторный вход](gifs/07a-prepare-reboot.gif)
 
-*Передача скрипта, маркер предыдущей загрузки, штатный reboot и подключение.*
+*Передача скрипта, маркер предыдущей загрузки, штатный reboot и подключение.* · [Открыть GIF](gifs/07a-prepare-reboot.gif)
 
 </div>
 
@@ -344,7 +344,7 @@ systemctl show scanner-worker.service -p CPUQuotaPerSecUSec -p MemoryMax -p Task
 
 ![Сервисы, оба таймера и финальная приёмка](gifs/07b-postboot-acceptance.gif)
 
-*В конце полного прогона видно `PASS=19 FAIL=0`.*
+*В конце полного прогона видно `PASS=19 FAIL=0`.* · [Открыть GIF](gifs/07b-postboot-acceptance.gif)
 
 </div>
 

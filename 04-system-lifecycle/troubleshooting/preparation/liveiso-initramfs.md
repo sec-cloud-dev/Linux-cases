@@ -1,87 +1,76 @@
-# Отложенный сценарий Восстановление initramfs через LiveISO
+# Восстановление initramfs через LiveISO
 
-Материал перенесён из сборки блока 4. Использовать при подготовке отдельного этапа траблшутинга после сборки, повторения пробелов и второго собеса. Это известный учебный сценарий; зачётное задание вслепую пока не составлено.
+Сценарий главы 1 на `server` со снимком `block4-troubleshooting-clean`. Подготовку и итоговую проверку делаем по SSH. Для диагностики раннего сбоя и запуска LiveISO используем консоль VirtualBox.
 
-Предусловие: исправная `lifecycle-recovery` подготовлена по разделу [«Подготовка отдельной VM»](scenarios.md#подготовка-отдельной-vm-для-загрузочных-сценариев): отдельный `/boot`, сохранённые UUID, версия ядра, исправный initramfs и снимок выключенной VM.
+## 1. Подготовка по SSH
 
-## 1. Известный сбой initramfs
-
-В recovery-VM, root:
+Под root выписать версию установленного ядра и UUID корневой ФС. `/boot` находится на этой же ФС. Сохранить исходный образ.
 
 ```bash
-source /root/lifecycle-recovery.env
-STATE=/var/lib/lifecycle-recovery
+hostname
+uname -r
+findmnt -M / -o SOURCE,FSTYPE,UUID
+findmnt -T /boot -o TARGET,SOURCE,FSTYPE,UUID
+install -d -m 700 /root/block4-boot-recovery
+KERNEL_VER=$(uname -r)
+STATE=/root/block4-boot-recovery
+printf '%s\n' "$KERNEL_VER" > "$STATE/kernel-version"
+cp -a "/boot/initrd.img-$KERNEL_VER" "$STATE/initrd.img-$KERNEL_VER.good"
+```
+
+## 2. Известный сбой initramfs
+
+Собрать корректный архив с исполняемым `/init`, для которого отсутствует интерпретатор. Сохранённая копия остаётся на корневой ФС.
+
+```bash
 WORK=$(mktemp -d "$STATE/broken-root.XXXXXX")
 printf '#!/bin/lifecycle-deliberately-missing-interpreter\n' > "$WORK/init"
 chmod 755 "$WORK/init"
 (cd "$WORK" && find . -print0 | cpio --null --create --format=newc --owner=0:0 | gzip -n) > "$STATE/initrd-broken.cpio.gz"
-```
-Собрать корректный архив с исполняемым `/init`, интерпретатора которого нет. Исправный образ остаётся в `$STATE`.
-
-```bash
 lsinitramfs "$STATE/initrd-broken.cpio.gz"
 install -m 644 "$STATE/initrd-broken.cpio.gz" "/boot/initrd.img-$KERNEL_VER"
-echo "Выбрать в GRUB ядро $KERNEL_VER"
 sync
 reboot
 ```
-В GRUB выбрать показанную версию ядра. Зафиксировать отказ раннего запуска на видео.
 
-На хосте, после зафиксированного отказа:
+В VirtualBox открыть консоль `server`, выбрать нужное ядро в GRUB и зафиксировать сообщение об ошибке `/init`.
+
+## 3. Загрузка LiveISO и chroot
+
+Когда зависание на ранней загрузке подтверждено, выключить VM в VirtualBox. На хосте под `marcius` подключить ISO к приводу `IDE 0:0` и поставить его первым в очереди загрузки.
 
 ```bash
-VBoxManage controlvm lifecycle-recovery poweroff
-VBoxManage storageattach lifecycle-recovery --storagectl SATA --port 1 --device 0 --type dvddrive --medium /home/marcius/ubuntu-24.04-live-server-amd64.iso
-VBoxManage modifyvm lifecycle-recovery --boot1 dvd --boot2 disk
-VBoxManage startvm lifecycle-recovery --type gui
+VBoxManage storageattach server --storagectl IDE --port 0 --device 0 --type dvddrive --medium ~/ubuntu-24.04-live-server-amd64.iso
+VBoxManage modifyvm server --boot1 dvd --boot2 disk
+VBoxManage startvm server --type gui
 ```
-Загрузить LiveISO. В меню установщика открыть Help → Enter shell или перейти в shell через F2.
 
-## 2. LiveISO, отдельный /boot и chroot
-
-В shell LiveISO:
+В установщике открыть **Help → Enter shell** или перейти в shell через `Ctrl+Alt+F2`. Сверить UUID с записанным до аварии. В эталоне корневая ФС `server` имеет UUID `d3228ddf-6b7b-464c-8099-e561f4bbe2f9`.
 
 ```bash
-sudo bash
-lsblk -o NAME,TYPE,FSTYPE,LABEL,UUID,MOUNTPOINTS
-mount /dev/disk/by-label/lifecycle-root /mnt
+sudo -i
+lsblk -f
+mount /dev/disk/by-uuid/d3228ddf-6b7b-464c-8099-e561f4bbe2f9 /mnt
 cat /mnt/etc/hostname
-mount /dev/disk/by-label/lifecycle-boot /mnt/boot
-findmnt -R /mnt
+findmnt -T /mnt/boot
 ```
-Убедиться, что подключён корень `lifecycle-recovery`, а отдельный `/boot` находится именно в `/mnt/boot`.
+
+Убедиться, что hostname — `server`, а путь `/mnt/boot` находится на смонтированном корне. Для этого ремонта достаточно корневой ФС.
 
 ```bash
 for tree in dev proc sys run; do
     mount --rbind "/$tree" "/mnt/$tree"
     mount --make-rslave "/mnt/$tree"
 done
-uname -r
 chroot /mnt /bin/bash
-```
-Дать установленной системе доступ к нужным интерфейсам. Запомнить ядро LiveISO; `chroot` его не заменяет.
-
-Внутри chroot:
-
-```bash
-source /root/lifecycle-recovery.env
-uname -r
-echo "Восстанавливаем установленное ядро: $KERNEL_VER"
-findmnt -M /boot -o SOURCE,UUID,FSTYPE
+KERNEL_VER=$(cat /root/block4-boot-recovery/kernel-version)
 ls "/lib/modules/$KERNEL_VER"
+update-initramfs -u -k "$KERNEL_VER"
+lsinitramfs "/boot/initrd.img-$KERNEL_VER" > /root/block4-boot-recovery/initrd-rebuilt.list
+grep -m 5 -E '^init$|lib/modules/' /root/block4-boot-recovery/initrd-rebuilt.list
 ```
-Работающее ядро принадлежит LiveISO, а цель пересборки берётся из сохранённой конфигурации установленной системы.
 
-```bash
-if test -f "/boot/initrd.img-$KERNEL_VER"; then
-    update-initramfs -u -k "$KERNEL_VER"
-else
-    update-initramfs -c -k "$KERNEL_VER"
-fi
-lsinitramfs "/boot/initrd.img-$KERNEL_VER" > /var/lib/lifecycle-recovery/initrd-rebuilt.list
-grep -m 5 -E '^init$|lib/modules/' /var/lib/lifecycle-recovery/initrd-rebuilt.list
-```
-Существующий образ обновить через `-u`, отсутствующий создать через `-c`. В новом архиве снова есть init и модули.
+Сборка идёт для версии из сохранённого файла. `uname -r` внутри chroot показывает ядро LiveISO.
 
 ```bash
 exit
@@ -90,26 +79,26 @@ sync
 umount -R /mnt
 poweroff
 ```
-Выйти из chroot, освободить дерево монтирования и выключить Live-систему.
 
-На хосте:
+Когда VM выключилась, на хосте вернуть загрузку с диска.
 
 ```bash
-VBoxManage showvminfo lifecycle-recovery --machinereadable | rg '^VMState="poweroff"$'
-VBoxManage modifyvm lifecycle-recovery --boot1 disk --boot2 dvd
-VBoxManage storageattach lifecycle-recovery --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive
-VBoxManage startvm lifecycle-recovery --type gui
+VBoxManage storageattach server --storagectl IDE --port 0 --device 0 --type dvddrive --medium emptydrive
+VBoxManage modifyvm server --boot1 disk --boot2 dvd
+VBoxManage startvm server --type gui
 ```
-Отключить ISO и загрузить восстановленный системный диск.
 
-В recovery-VM:
+## 4. Проверка по SSH
 
 ```bash
-sudo bash
-source /root/lifecycle-recovery.env
+hostname
 uname -r
-findmnt -M /
-findmnt -M /boot
-systemctl is-active lifecycle-recovery-check
+findmnt -T /boot
+findmnt -M /var/lib/postgresql
+findmnt -M /srv/scanner
+findmnt -M /backup
+systemctl is-active postgresql@16-main scanner-worker
+journalctl -b -u scanner-worker -n 10 --no-pager
 ```
-Загружено сохранённое ядро, корень и `/boot` на своих разделах, контрольная служба работает. Конец отдельного сценария восстановления.
+
+Ожидаем загрузку нужного ядра, рабочие монтирования и свежую успешную строку воркера. При необходимости полного отката восстанавливаем выключенную VM `server` из `block4-troubleshooting-clean`.
